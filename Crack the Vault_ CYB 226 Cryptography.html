@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crack the Vault: CYB 226 Cryptography</title>
+<meta name="claude:search" content="A quiz game for an introductory cryptography course. Players crack five vault doors by answering questions on cipher basics, classical and symmetric ciphers, AES and modes, public keys and certificates, and digital signatures and hashes, with lives, streaks and a Caesar decoding bonus round. Similar to a trivia or escape-room game.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ebee;--panel:#f7f8f9;--ink:#17232f;--mute:#5a6874;--line:#c5ccd3;--brass:#9a6b00;--brass-bg:#f3e3b8;--ok:#1d7a46;--ok-bg:#d6efdf;--bad:#b3261e;--bad-bg:#f8dcd9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171c;--panel:#1c242c;--ink:#e9edf1;--mute:#9aa7b3;--line:#33404c;--brass:#e0b552;--brass-bg:#3a2f14;--ok:#5fd08e;--ok-bg:#16301f;--bad:#ff8a80;--bad-bg:#3a1b19;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171c;--panel:#1c242c;--ink:#e9edf1;--mute:#9aa7b3;--line:#33404c;--brass:#e0b552;--brass-bg:#3a2f14;--ok:#5fd08e;--ok-bg:#16301f;--bad:#ff8a80;--bad-bg:#3a1b19;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(2rem,8vw,3rem);line-height:1.05;margin:8px 0 12px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.35rem;line-height:1.25;margin:0 0 16px;font-weight:600}
+p{margin:0 0 14px}
+.mute{color:var(--mute)}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;margin-bottom:14px}
+.hearts{color:var(--bad);letter-spacing:2px;font-size:1.2rem}
+.lvl{color:var(--mute);font-weight:400;font-size:.95rem}
+.doors{display:flex;gap:8px;margin:14px 0 20px}
+.door{flex:1;border:2px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;font-size:.85rem;background:var(--panel)}
+.door.open{border-color:var(--brass);background:var(--brass-bg)}
+.door.now{border-color:var(--ink)}
+.door b{display:block;font-size:1.4rem}
+.dial{width:96px;height:96px;display:block;margin:0 auto 12px}
+.dial g{transform-origin:50px 50px;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.opts{display:grid;gap:10px;margin-top:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:12px 14px}
+.opt:hover:not(:disabled){border-color:var(--brass)}
+.opt:focus-visible,.go:focus-visible,input:focus-visible,.mini:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+.opt.ok{background:var(--ok-bg);border-color:var(--ok)}
+.opt.bad{background:var(--bad-bg);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.go{margin-top:16px;background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:12px 22px;font-weight:600}
+.why{margin-top:14px;padding:12px 14px;border-left:4px solid var(--brass);background:var(--brass-bg);border-radius:0 8px 8px 0}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-bottom:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brass);transition:width .4s}
+input{font:inherit;width:100%;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);letter-spacing:.2em;text-transform:uppercase}
+.cipher{font-size:2rem;font-weight:800;letter-spacing:.3em;text-align:center;margin:10px 0 16px}
+.big{font-size:2.6rem;font-weight:800;line-height:1}
+.mini{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:.85rem;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.dial g,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<div style="text-align:right"><button class="mini" id="theme" type="button">Switch theme</button></div>
+<div id="app"></div>
+</main>
+<script>
+var LEVELS=[
+{name:"Foundations",qs:[
+["Which property guarantees data has not been modified in transit or storage?","Integrity",["Confidentiality","Authenticity","Decryption"],"Integrity detects tampering, using tools like digital signatures and MACs."],
+["The word cryptography comes from the Greek kryptos and graphein. What do they mean?","Hidden writing",["Secret key","Number theory","Locked message"],"Kryptos means hidden and graphein means writing."],
+["Which of these is an asymmetric (public-key) algorithm?","RSA",["AES","DES","RC4"],"RSA uses a key pair. AES, DES and RC4 are symmetric."],
+["Which building block turns input of any length into a fixed-size output and cannot be reversed?","Hash function",["Block cipher","Stream cipher","Key exchange"],"SHA-256 and MD5 are examples of one-way hash functions."],
+["What do asymmetric systems such as RSA rely on number theory to build?","Large prime-based key pairs",["Faster keystreams","Longer plaintexts","Shorter ciphertexts"],"Large primes make the public and private keys hard to recover."]]},
+{name:"Classical & DES",qs:[
+["What does a Caesar cipher do?","Shifts each letter by a fixed number of positions",["Rearranges letters in a zigzag","Uses a one-time random keystream","Hashes each letter"],"It is the simplest substitution cipher: one fixed shift."],
+["Which attack exploits how often each letter appears in a language?","Frequency analysis",["Replay attack","Brute-force key exchange","Side-channel timing"],"Simple substitution keeps letter frequencies, so patterns leak."],
+["The Rail Fence cipher writes text in a zigzag and reads it off the rails. What kind of cipher is it?","Transposition",["Substitution","Stream","Asymmetric"],"Transposition reorders letters without replacing them."],
+["What key length does DES use?","56 bits",["128 bits","192 bits","256 bits"],"DES has a 56-bit key and 64-bit blocks. The short key makes brute force practical."],
+["Which technique uses several substitution tables or keys, making it stronger than a single table?","Polyalphabetic substitution",["Monoalphabetic substitution","Columnar transposition","Permutation cipher"],"The Vigenère cipher is the classic polyalphabetic example."]],bonus:true},
+{name:"Modern Ciphers",qs:[
+["How many rounds does AES use with a 256-bit key?","14",["10","12","16"],"AES uses 10, 12 or 14 rounds for 128, 192 or 256-bit keys."],
+["Which AES round step XORs the state with the round key?","AddRoundKey",["SubBytes","ShiftRows","MixColumns"],"SubBytes, ShiftRows and MixColumns scramble. AddRoundKey brings in the key."],
+["Which mode did the course recommend for fast network traffic because it is efficient and parallelizable?","CTR",["ECB","CBC","DES"],"Counter mode can encrypt blocks in parallel."],
+["What does CBC mode need that ECB does not?","An initialization vector (IV) and padding",["A public key","A certificate","A hash chain"],"CBC chains blocks together, so it needs an IV and padding."],
+["How does a stream cipher like RC4 encrypt?","It combines data with a keystream bit by bit or byte by byte",["It encrypts fixed 128-bit blocks","It signs each message","It uses two keys"],"The keystream is generated from the key. If it is predictable, the cipher breaks."]]},
+{name:"Keys & Trust",qs:[
+["In Diffie-Hellman key exchange, what is never sent over the channel?","The shared secret key",["Public values","Either party's public key","Anything at all"],"Each side computes the same shared key from the exchanged public values."],
+["With RSA, how do you send a confidential message to Ada?","Encrypt with Ada's public key",["Encrypt with Ada's private key","Encrypt with your own private key","Send a hash only"],"Only Ada's private key can decrypt it."],
+["What does a digital certificate bind together?","A public key and an identity",["A password and a hash","Two private keys","A cipher and a mode"],"A trusted CA signs the certificate to vouch for the link."],
+["Which tools check whether a certificate has been revoked?","CRL or OCSP",["AES or DES","CBC or CTR","RSA or ElGamal"],"A Certificate Revocation List or the Online Certificate Status Protocol."],
+["Why does challenge-response resist replay attacks?","Each challenge is random or unique, so an old response is useless",["The password is sent encrypted twice","The response is always the same","It needs no secret"],"A fresh challenge means a captured response will not match next time."],
+["Which property do digital signatures provide, so a signer cannot deny signing?","Non-repudiation",["Compression","Availability","Key stretching"],"Signatures also support integrity and authenticity."]]},
+{name:"Signatures & Hashes",qs:[
+["A message is signed with the sender’s private key. What does the receiver use to verify it?","The sender’s public key",["The receiver’s private key","A shared AES key","The hash of the key"],"A signature made with a private key is verified with the matching public key."],
+["What do digital signatures authenticate?","The source and integrity of a message",["Only the message length","The speed of the network","The block size of the cipher"],"A valid signature shows who sent the message and that it was not altered."],
+["Can a stream cipher provide digital signatures?","No, asymmetric cryptography is needed",["Yes, with a long keystream","Yes, if the IV is secret","Only in CTR mode"],"Signatures need non-repudiation and authenticity, which asymmetric keys provide."],
+["What does MD5 stand for?","Message-Digest Algorithm 5",["Modular Data Encryption 5","Multi-Device Cipher 5","Matrix Decryption Algorithm 5"],"MD5 and SHA-256 are hash functions: one-way, with fixed-size output."],
+["Which two tools does the course name for detecting tampering and protecting integrity?","Digital signatures and MACs",["CRLs and OCSP","ECB and CBC","Caesar and Vigenère ciphers"],"MACs are message authentication codes. Both detect changes to data."]]}
+];
+var app=document.getElementById("app"),S;
+function save(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function hearts(){return "♥".repeat(S.lives)+"♡".repeat(3-S.lives)}
+function doors(){return '<div class="doors">'+LEVELS.map(function(l,i){var c=i<S.lv?"open":(i==S.lv?"now":"");return '<div class="door '+c+'"><b>'+(i<S.lv?"🔓":"🔒")+'</b>'+l.name+'</div>'}).join("")+'</div>'}
+function dial(){var rot=(S.done*47)%360;return '<svg class="dial" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--line)" stroke-width="4"/><g style="transform:rotate('+rot+'deg)"><circle cx="50" cy="50" r="38" fill="var(--brass-bg)" stroke="var(--brass)" stroke-width="3"/><path d="M50 14v14M50 72v14M14 50h14M72 50h14" stroke="var(--brass)" stroke-width="3" stroke-linecap="round"/><path d="M50 22l5 28H45z" fill="var(--ink)"/></g></svg>'}
+function hud(){return '<div class="hud"><span>Score '+S.score+(S.streak>1?" · streak ×"+S.streak:"")+'</span><span class="hearts" aria-label="'+S.lives+' lives left">'+hearts()+'</span></div>'}
+function start(){var b=load("cv-best");
+app.innerHTML=dial()+'<h1>Crack the Vault</h1><p>Five vault doors guard the key to a secret message. Answer questions from your CYB 226 notes to open each door. Three wrong answers and the alarm trips.</p>'+(b?'<p class="mute">Best score: '+b+'</p>':'')+'<button class="go" id="s">Start the heist</button>';
+document.getElementById("s").onclick=function(){S={lv:0,q:0,score:0,lives:3,streak:0,done:0,order:LEVELS.map(function(l){return shuffle(l.qs)})};question()}}
+function question(){var L=LEVELS[S.lv],q=S.order[S.lv][S.q],opts=shuffle([q[1]].concat(q[2]));
+app.innerHTML=hud()+doors()+'<div class="bar"><i style="width:'+(S.q/L.qs.length*100)+'%"></i></div><div class="card"><div class="lvl">Door '+(S.lv+1)+': '+L.name+' · question '+(S.q+1)+' of '+L.qs.length+'</div><h2>'+q[0]+'</h2><div class="opts" id="o"></div><div id="fb"></div></div>';
+var o=document.getElementById("o");
+opts.forEach(function(t){var b=document.createElement("button");b.className="opt";b.type="button";b.textContent=t;b.onclick=function(){answer(b,t===q[1],q,o)};o.appendChild(b)})}
+function answer(btn,right,q,o){var bs=o.querySelectorAll("button");bs.forEach(function(b){b.disabled=true;if(b.textContent===q[1])b.className="opt ok"});
+if(right){S.streak++;S.done++;S.score+=100+Math.min(S.streak-1,5)*25}else{btn.className="opt bad";S.lives--;S.streak=0}
+var fb=document.getElementById("fb");fb.innerHTML='<div class="why"><b>'+(right?"Correct.":"Not quite.")+'</b> '+q[3]+'</div><button class="go" id="n">'+(S.lives<1?"See result":"Continue")+'</button>';
+document.getElementById("n").focus();document.getElementById("n").onclick=next}
+function next(){if(S.lives<1)return end(false);S.q++;if(S.q>=LEVELS[S.lv].qs.length){if(LEVELS[S.lv].bonus)return bonus();return opened()}question()}
+function bonus(){app.innerHTML=hud()+doors()+'<div class="card"><div class="lvl">Bonus lock</div><h2>Decode the keypad message</h2><p>This was encrypted with a Caesar cipher, shifted forward by 3. Shift each letter back to read the name of the cipher.</p><div class="cipher">FDHVDU</div><input id="a" maxlength="6" autocomplete="off" aria-label="Decoded word"><button class="go" id="g">Unlock</button><div id="fb"></div></div>';
+var a=document.getElementById("a");a.focus();
+function check(){var ok=a.value.trim().toUpperCase()==="CAESAR";if(ok){S.score+=200;S.done++}else{S.lives--;S.streak=0}
+a.disabled=true;document.getElementById("g").style.display="none";
+document.getElementById("fb").innerHTML='<div class="why"><b>'+(ok?"Unlocked. +200":"Wrong code.")+'</b> F→C, D→A, H→E, V→S, D→A, U→R spells CAESAR.</div><button class="go" id="n">'+(S.lives<1?"See result":"Continue")+'</button>';
+var n=document.getElementById("n");n.focus();n.onclick=function(){S.lives<1?end(false):opened()}}
+document.getElementById("g").onclick=check;a.onkeydown=function(e){if(e.key==="Enter")check()}}
+function opened(){S.lv++;S.q=0;if(S.lv>=LEVELS.length){S.score+=S.lives*150;return end(true)}
+S.score+=100;app.innerHTML=hud()+doors()+dial()+'<h2 style="text-align:center">Door '+S.lv+' open</h2><p class="mute" style="text-align:center">+100 bonus. Next up: '+LEVELS[S.lv].name+'.</p><div style="text-align:center"><button class="go" id="n">Next door</button></div>';
+document.getElementById("n").onclick=question}
+function end(win){var best=Number(load("cv-best")||0),nb=S.score>best;if(nb)save("cv-best",S.score);
+var rank=S.score>=3700?"Master cryptanalyst":S.score>=2600?"Key keeper":S.score>=1300?"Apprentice codebreaker":"Rookie";
+app.innerHTML=dial()+'<h1>'+(win?"Vault cracked":"Alarm tripped")+'</h1><p>'+(win?"You opened all five doors. The secret message is yours.":"You ran out of lives before the last door. Review the explanations and try again.")+'</p><div class="card"><div class="big">'+S.score+'</div><p class="mute">'+rank+(nb?" · new best score":"")+'</p></div><button class="go" id="r">Play again</button>';
+document.getElementById("r").onclick=start}
+document.getElementById("theme").onclick=function(){var d=document.documentElement,cur=d.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");d.setAttribute("data-theme",cur==="dark"?"light":"dark")};
+start();
+</script>
+</body>
+</html>
